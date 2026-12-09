@@ -14,6 +14,7 @@ Das Script erkennt anhand der Datei-Signatur und des Inhalts **automatisch**, we
 - **Text-Syslog**: Maskiert IPv4/IPv6, FQDNs, Hostnames, Rufnummern, SIP-User/Display-Namen, E-Mails, MACs, Auth-/Zertifikatsdaten, Trunk-/Kunden-Header, WebRTC-ICE-/SDP-Daten und Schlagwörter als `ANON_<KATEGORIE>_<NNN>`.
 - **HTML-/Base64-Diagnoseberichte (`.html`)**:
   - Dekodiert automatisch eingebettete Base64-Report-Payloads, anonymisiert den gesamten Inhalt (IPs, FQDNs, E-Mails, Benutzernamen, Rufnummern/Extensions, Diagnose-IDs, WebRTC-ICE-Credentials, Schlagwörter) und kodiert den Bericht wieder zurück in `<Name>_anonymized.html`.
+  - Die äußere HTML-Hülle (Lade-URLs für CSS/JS/WASM des Report-Viewers) bleibt unverändert, damit die anonymisierte Datei im Browser weiterhin geöffnet werden kann. Der Viewer-Host ist dadurch in der Hülle sichtbar; im Bericht selbst wird er anonymisiert.
   - Erzeugt zusätzlich ein bereinigtes Klartext-Log (`<Name>_anonymized.txt`), das direkt für die KI-Analyse verwendet werden kann.
 - **PCAP / PCAPNG (Wireshark-kompatibel)**:
   - Maskiert MAC-Adressen (`02:00:00:00:xx:xx`), IPv4 (`198.51.100.x` / `203.0.113.x` / `192.0.2.x` nach RFC 5737), IPv6 (`2001:db8:a909::x` nach RFC 3849) sowie FQDNs (`fqdn-001.anon.invalid`) und Hostnames (`host-001`) konsistent in **L2/L3/L4-Headern, ARP** und **Klartext-Payloads (SIP/SDP, Syslog-over-UDP, HTTP)**.
@@ -57,5 +58,5 @@ Im Ordner der Eingabedatei entstehen folgende Dateien (Originaldatei bleibt unve
 
 ## Versionierung & GitHub
 
-- Änderungen werden nach [Semantic Versioning](https://semver.org/) im [CHANGELOG.md](CHANGELOG.md) geführt (aktuell `v1.4.1`), die verwendete Version steht in jeder Konsolen-Summary und jedem `*_report.md`.
+- Änderungen werden nach [Semantic Versioning](https://semver.org/) im [CHANGELOG.md](CHANGELOG.md) geführt (aktuell `v1.4.2`), die verwendete Version steht in jeder Konsolen-Summary und jedem `*_report.md`.
 - Die `.gitignore` schließt automatisch alle Log-, PCAP-/PCAPNG-, HTML-, Anonymisierungs-, Mapping- und Report-Dateien aus, damit beim Push auf GitHub keine sensiblen Daten im Repository landen.

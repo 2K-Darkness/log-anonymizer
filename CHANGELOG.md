@@ -2,6 +2,10 @@
 
 Alle relevanten Änderungen an diesem Projekt werden hier nach [Semantic Versioning](https://semver.org/) dokumentiert.
 
+## [1.4.2] - 2026-12-09
+### Behoben
+- Anonymisierte HTML-Diagnoseberichte waren nicht mehr lesbar, weil auch die Lade-URLs des Report-Viewers (CSS/JS/WASM) in der äußeren HTML-Hülle als `ANON_FQDN_...` maskiert wurden. Die Hülle wird jetzt unverändert übernommen; anonymisiert wird nur der eingebettete Base64-Bericht.
+
 ## [1.4.1] - 2026-12-09
 ### Hinzugefügt
 - Zusätzliche Maskierung für strukturierte SBC-Display-Name-Felder (`DisplayName`, `SrcDisplayName`, `DstDisplayName`, `CallingName`, `CalledName`, `CallerName`, `CalleeName`).

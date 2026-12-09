@@ -68,7 +68,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$Script:ScriptVersion = '1.4.1'
+$Script:ScriptVersion = '1.4.2'
 
 if ($Version) {
     Write-Output "log-anonymizer v$($Script:ScriptVersion)"
@@ -1799,13 +1799,13 @@ function Invoke-HtmlReportAnonymization {
     $eol = if ($decodedText.Contains("`r`n")) { "`r`n" } else { "`n" }
     $decodedLines = if ($eol -eq "`r`n") { $decodedText -split "`r`n", -1 } else { $decodedText -split "`n", -1 }
 
+    # Die aeussere HTML-Huelle (Viewer) enthaelt nur die Lade-Referenzen fuer CSS/JS/WASM
+    # des Report-Viewers. Sie wird unveraendert uebernommen: wuerden diese URLs anonymisiert,
+    # koennte der Browser den Viewer nicht mehr laden und die Datei waere nicht mehr lesbar.
     $outerHead = $htmlText.Substring(0, $mB64.Index)
     $outerTail = $htmlText.Substring($mB64.Index + $mB64.Length)
 
-    # Pass 1: Hosts / FQDNs sammeln
-    foreach ($ol in (($outerHead + "`n" + $outerTail) -split "\r?\n")) {
-        Find-HostCandidatesInLine -Line $ol -Context $Context
-    }
+    # Pass 1: Hosts / FQDNs sammeln (nur im dekodierten Bericht)
     foreach ($dl in $decodedLines) {
         Find-HostCandidatesInLine -Line $dl -Context $Context
     }
@@ -1828,9 +1828,7 @@ function Invoke-HtmlReportAnonymization {
     $maskedDecoded = ($maskedLines -join $eol)
     $newB64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($maskedDecoded))
 
-    $maskedOuterHead = (($outerHead -split "\r?\n") | ForEach-Object { Invoke-LineAnonymization -Line $_ -Context $Context }) -join "`r`n"
-    $maskedOuterTail = (($outerTail -split "\r?\n") | ForEach-Object { Invoke-LineAnonymization -Line $_ -Context $Context }) -join "`r`n"
-    $finalHtml = $maskedOuterHead + $mB64.Groups[1].Value + $newB64 + $mB64.Groups[3].Value + $maskedOuterTail
+    $finalHtml = $outerHead + $mB64.Groups[1].Value + $newB64 + $mB64.Groups[3].Value + $outerTail
 
     [System.IO.File]::WriteAllText($DestHtmlFile, $finalHtml, [System.Text.UTF8Encoding]::new($false))
     [System.IO.File]::WriteAllText($DestTextFile, ($plainLines -join "`r`n"), [System.Text.UTF8Encoding]::new($false))
