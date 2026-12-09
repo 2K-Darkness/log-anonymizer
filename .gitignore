@@ -1,0 +1,20 @@
+# Sensible Syslogs, Netzwerk-Captures, HTML-Berichte und generierte Mapping-/Report-Dateien niemals committen!
+*.log
+*.txt
+*.pcap
+*.pcapng
+*.cap
+*.html
+*.htm
+*.csv
+*_anonymized.*
+*_mapping.csv
+*_report.md
+
+# Windows / OneDrive / Editor-Artefakte
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.bak
+.vscode/
