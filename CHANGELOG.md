@@ -2,6 +2,14 @@
 
 Alle relevanten Änderungen an diesem Projekt werden hier nach [Semantic Versioning](https://semver.org/) dokumentiert.
 
+## [1.4.1] - 2026-12-09
+### Hinzugefügt
+- Zusätzliche Maskierung für strukturierte SBC-Display-Name-Felder (`DisplayName`, `SrcDisplayName`, `DstDisplayName`, `CallingName`, `CalledName`, `CallerName`, `CalleeName`).
+
+### Behoben
+- E-Mail-Local-Parts (z. B. `vorname.nachname@...`) werden in Pass 1 nicht mehr fälschlich als Hostname erkannt, sodass Autoren- und Benutzer-Display-Namen in HTML-Diagnoseberichten vollständig als `ANON_NAME_...` maskiert werden.
+- Numeric-Link-IDs in HTML-Ankern (`devicePage.html?deviceId=...`) werden vor den Gerätenamen als `ANON_ID_...` erfasst.
+
 ## [1.4.0] - 2026-12-09
 ### Hinzugefügt
 - Automatische Erkennung und Anonymisierung von HTML-/Base64-Diagnoseberichten (`.html` mit eingebettetem Report): dekodiert den Base64-Payload, anonymisiert alle enthaltenen Sensitivdaten (Benutzer-/Anzeigenamen, E-Mails, FQDNs, IPs, Extensions, Diagnose-IDs, WebRTC-ICE-/SDP-Merkmale), schreibt `<Name>_anonymized.html` und zusätzlich ein direkt KI-lesbares Klartext-Log `<Name>_anonymized.txt`.

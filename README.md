@@ -57,5 +57,5 @@ Im Ordner der Eingabedatei entstehen folgende Dateien (Originaldatei bleibt unve
 
 ## Versionierung & GitHub
 
-- Änderungen werden nach [Semantic Versioning](https://semver.org/) im [CHANGELOG.md](CHANGELOG.md) geführt (aktuell `v1.4.0`), die verwendete Version steht in jeder Konsolen-Summary und jedem `*_report.md`.
+- Änderungen werden nach [Semantic Versioning](https://semver.org/) im [CHANGELOG.md](CHANGELOG.md) geführt (aktuell `v1.4.1`), die verwendete Version steht in jeder Konsolen-Summary und jedem `*_report.md`.
 - Die `.gitignore` schließt automatisch alle Log-, PCAP-/PCAPNG-, HTML-, Anonymisierungs-, Mapping- und Report-Dateien aus, damit beim Push auf GitHub keine sensiblen Daten im Repository landen.

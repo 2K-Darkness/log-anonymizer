@@ -68,7 +68,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$Script:ScriptVersion = '1.4.0'
+$Script:ScriptVersion = '1.4.1'
 
 if ($Version) {
     Write-Output "log-anonymizer v$($Script:ScriptVersion)"
@@ -607,6 +607,7 @@ $Script:RxCertKv = [regex]::new('(?i)\b(CertSubject|CertIssuer|Subject|Issuer)\s
 $Script:RxTrunkCustomerKv = [regex]::new('(?i)\b(IPGroupName|TrunkName|ProxySetName|SRDName|AccountName|TenantName|CustomerName|ClassificationName|SipInterfaceName)\s*[:=]\s*"?([^"\s,;\]\r\n]+)"?')
 $Script:RxPhoneKv = [regex]::new('(?i)\b(CallingNumber|CalledNumber|SrcNum|DstNum|SrcUser|DstUser|Caller|Callee|RedirectNumber|OriginalCalledNumber)\s*[:=]\s*"?([+]?[0-9][0-9\-\s]{2,18}[0-9]|[0-9]{3,16})"?')
 $Script:RxPhoneStandalone = [regex]::new('(?<![\w+./-])(?:\+[1-9](?:[\s\-]?\d){6,14}|00[1-9]\d{6,14}|0[1-9]\d{1,4}[/-]?\d{4,10})(?![\w./-])')
+$Script:RxDisplayNameKv = [regex]::new('(?i)\b(DisplayName|SrcDisplayName|DstDisplayName|CallingName|CalledName|CallerName|CalleeName)\s*[:=]\s*(?:"([^"\r\n]+)"|([^\s,;\]\r\n]+))')
 $Script:RxWebRtcCred = [regex]::new('(?i)\b(ice-ufrag|ice-pwd|cname)\s*:\s*([^\s,;\]\r\n<]+)')
 $Script:RxSdpFingerprint = [regex]::new('(?i)(a=fingerprint:sha-\d+\s+)([0-9A-Fa-f:]+)')
 $Script:RxSdpSessionName = [regex]::new('^(?i)(s=)(?!-|SIP Call$)([^\r\n]+)$')
@@ -644,6 +645,11 @@ function Find-HostCandidatesInLine {
 
     foreach ($mFqdn in $Script:RxFqdn.Matches($Line)) {
         $fqdn = $mFqdn.Value
+        # E-Mail-Local-Parts (z.B. vorname.nachname@...) nicht als Hostnamen behandeln
+        $afterIdx = $mFqdn.Index + $mFqdn.Length
+        if ($afterIdx -lt $Line.Length -and $Line[$afterIdx] -eq '@') {
+            continue
+        }
         if (-not (Test-ValidFqdn -Candidate $fqdn -KeepMicrosoftDomains $Context.KeepMicrosoftDomains)) {
             continue
         }
@@ -815,6 +821,18 @@ function Invoke-LineAnonymization {
         $v = $m.Groups[2].Value
         if ($v -match '^ANON_[A-Z0-9]+_\d+$' -or $Script:ProtectedTerms.Contains($v)) { return $m.Value }
         $tok = Register-AnonToken -Context $Context -OriginalValue $v -Category 'Trunk/Kunden-Header' -Prefix 'HDR' -Details $k -CountHit
+        return '{0}={1}' -f $k, $tok
+    }
+
+    # 10b. Strukturierte Display-Name-Felder in SBC-Syslogs
+    $Line = Invoke-SafeRegexReplace -Line $Line -Pattern $Script:RxDisplayNameKv -Evaluator {
+        param($m, $l)
+        $k = $m.Groups[1].Value
+        $quoted = $m.Groups[2].Success
+        $v = if ($quoted) { $m.Groups[2].Value.Trim() } else { $m.Groups[3].Value.Trim() }
+        if ([string]::IsNullOrWhiteSpace($v) -or $v -match '^ANON_[A-Z0-9]+_\d+$' -or $Script:ProtectedTerms.Contains($v)) { return $m.Value }
+        $tok = Register-AnonToken -Context $Context -OriginalValue $v -Category 'Anzeigename' -Prefix 'NAME' -Details $k -CountHit
+        if ($quoted) { return '{0}="{1}"' -f $k, $tok }
         return '{0}={1}' -f $k, $tok
     }
 
@@ -1724,14 +1742,14 @@ function Invoke-HtmlDecodedLineAnonymization {
         return Register-AnonToken -Context $Context -OriginalValue $m.Groups[1].Value.Trim() -Category 'Anzeigename' -Prefix 'NAME' -Details 'User-Link' -CountHit
     }
 
-    $Line = Invoke-SafeRegexReplace -Line $Line -Pattern $Script:RxHtmlDeviceLink -Evaluator {
-        param($m, $l)
-        return Register-AnonToken -Context $Context -OriginalValue $m.Groups[1].Value.Trim() -Category 'Trunk/Kunden-Header' -Prefix 'HDR' -Details 'Device/Route' -CountHit
-    }
-
     $Line = Invoke-SafeRegexReplace -Line $Line -Pattern $Script:RxHtmlIdLink -Evaluator {
         param($m, $l)
         return Register-AnonToken -Context $Context -OriginalValue $m.Groups[1].Value.Trim() -Category 'Diagnose-ID' -Prefix 'ID' -Details 'Link-ID' -CaseSensitiveKey -CountHit
+    }
+
+    $Line = Invoke-SafeRegexReplace -Line $Line -Pattern $Script:RxHtmlDeviceLink -Evaluator {
+        param($m, $l)
+        return Register-AnonToken -Context $Context -OriginalValue $m.Groups[1].Value.Trim() -Category 'Trunk/Kunden-Header' -Prefix 'HDR' -Details 'Device/Route' -CountHit
     }
 
     $Line = Invoke-SafeRegexReplace -Line $Line -Pattern $Script:RxHtmlSourceLine -Evaluator {
