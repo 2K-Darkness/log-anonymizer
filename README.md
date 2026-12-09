@@ -1,6 +1,6 @@
 # log-anonymizer
 
-Lokales PowerShell-Tool zum Anonymisieren von **SBC-Syslogs**, **PCAP-/PCAPNG-Mitschnitten** sowie **HTML-/Base64-Diagnoseberichten** unter Windows, bevor diese mit einer KI oder in Wireshark analysiert werden.
+Lokales PowerShell-Tool zum Anonymisieren von **Audiocodes SBC-Syslogs**, **PCAP-/PCAPNG-Mitschnitten** sowie **HTML-/Base64-Diagnoseberichten** unter Windows, bevor diese mit einer KI oder in Wireshark analysiert werden.
 
 ## Dateien
 
