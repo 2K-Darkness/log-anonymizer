@@ -33,6 +33,7 @@ Das Script erkennt anhand der Datei-Signatur und des Inhalts **automatisch**, we
      - Mögliche **Abkürzungen und Schreibvarianten** (Umlaut-Varianten, Trennzeichen-Varianten, Einzelwörter, Initialen/Akronyme) werden automatisch abgeleitet und direkt mitersetzt.
      - Technische SIP-/SBC-Begriffe (`SIP`, `SBC`, `TLS`, `ACK`, `OK`, `RTP`, `SDP`, …) stehen auf einer Schutzliste und bleiben erhalten.
    - **Microsoft (Teams) Adressen**: Abfrage `[j/N]`, ob globale Teams-Adressen (`pstnhub.microsoft.com`, `teams.microsoft.com`, `teams.cloud.microsoft`, `52.112.0.0/14`, `52.120.0.0/14`, …) anonymisiert werden sollen oder für die Analyse lesbar bleiben (`Enter/N` = lesbar lassen, `J` = anonymisieren). Kundenspezifische Domains (`*.onmicrosoft.com`) werden dabei **immer** anonymisiert.
+   - **Ausgabe-Ordner**: Abfrage eines optionalen Ordnernamens (`<yyyy-MM-dd>_<Name>`); bei einfacher Bestätigung mit `Enter` wird automatisch ein Ordner mit Datum und Uhrzeit (`<yyyy-MM-dd>_<HH-mm-ss>`) angelegt.
 3. Nach Abschluss erscheint eine Summary in der Konsole.
 
 ### Variante 2: PowerShell / CLI
@@ -42,7 +43,9 @@ Das Script erkennt anhand der Datei-Signatur und des Inhalts **automatisch**, we
 
 Optionale Parameter:
 - `-Mode Auto|Syslog|Pcap` — Modus manuell vorgeben (Standard: `Auto`).
-- `-OutputDir "<Ordner>"` — Abweichendes Zielverzeichnis für die Ausgabedateien.
+- `-OutputDir "<Ordner>"` — Abweichendes Basis-Zielverzeichnis für die Ausgabedateien.
+- `-OutputName "<Name>"` — Fester Suffix-Name für den Datums-Unterordner (`<yyyy-MM-dd>_<Name>`) ohne Rückfrage.
+- `-NoSubfolder` — Dateien direkt im Zielverzeichnis ablegen, ohne Datums-Unterordner anzulegen.
 - `-PreserveMicrosoftDomains` — Globale Microsoft Teams / SIP-Infrastruktur-Adressen (z. B. `pstnhub.microsoft.com`, `52.112.0.0/14`) ohne Rückfrage lesbar lassen (`*.onmicrosoft.com` wird weiterhin anonymisiert).
 - `-AnonymizeMicrosoftAddresses` — Microsoft Teams Adressen ohne Rückfrage ebenfalls anonymisieren.
 - `-NonInteractive` — Keine Rückfragen stellen.
@@ -50,7 +53,7 @@ Optionale Parameter:
 
 ## Erzeugte Ausgabedateien
 
-Im Ordner der Eingabedatei entstehen folgende Dateien (Originaldatei bleibt unverändert):
+Im neu angelegten Datums-Unterordner (`<yyyy-MM-dd>_<HH-mm-ss>` bzw. `<yyyy-MM-dd>_<Name>`) entstehen folgende Dateien (Originaldatei bleibt unverändert):
 1. `<Name>_anonymized.<ext>` — Anonymisiertes Log, PCAP/PCAPNG bzw. anonymisierte HTML-Datei
 2. `<Name>_anonymized.txt` — *(nur bei HTML-Diagnoseberichten)* Dekodiertes, bereinigtes Klartext-Log für die KI-Analyse
 3. `<Name>_mapping.csv` — Semikolon-CSV (UTF-8 mit BOM) zum direkten Öffnen in Excel
@@ -58,5 +61,5 @@ Im Ordner der Eingabedatei entstehen folgende Dateien (Originaldatei bleibt unve
 
 ## Versionierung & GitHub
 
-- Änderungen werden nach [Semantic Versioning](https://semver.org/) im [CHANGELOG.md](CHANGELOG.md) geführt (aktuell `v1.4.2`), die verwendete Version steht in jeder Konsolen-Summary und jedem `*_report.md`.
+- Änderungen werden nach [Semantic Versioning](https://semver.org/) im [CHANGELOG.md](CHANGELOG.md) geführt (aktuell `v1.5.0`), die verwendete Version steht in jeder Konsolen-Summary und jedem `*_report.md`.
 - Die `.gitignore` schließt automatisch alle Log-, PCAP-/PCAPNG-, HTML-, Anonymisierungs-, Mapping- und Report-Dateien aus, damit beim Push auf GitHub keine sensiblen Daten im Repository landen.

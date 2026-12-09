@@ -24,7 +24,13 @@
     Optionale zusaetzliche Schlagwoerter (Array oder kommagetrennt).
 
 .PARAMETER OutputDir
-    Optionales Zielverzeichnis. Standard: Verzeichnis der jeweiligen Eingabedatei.
+    Optionales Basis-Zielverzeichnis. Standard: Verzeichnis der jeweiligen Eingabedatei.
+
+.PARAMETER OutputName
+    Optionaler Name fuer den erstellten Datums-Unterordner (<yyyy-MM-dd>_<Name>).
+
+.PARAMETER NoSubfolder
+    Optional: Ausgabedateien direkt im Zielverzeichnis ablegen, ohne Datums-Unterordner zu erstellen.
 
 .PARAMETER Mode
     Verarbeitungsmodus: Auto (Standard, erkennt Magic Bytes), Syslog oder Pcap.
@@ -53,6 +59,10 @@ param(
 
     [string]$OutputDir,
 
+    [string]$OutputName,
+
+    [switch]$NoSubfolder,
+
     [ValidateSet('Auto', 'Syslog', 'Pcap')]
     [string]$Mode = 'Auto',
 
@@ -68,7 +78,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$Script:ScriptVersion = '1.4.2'
+$Script:ScriptVersion = '1.5.0'
 
 if ($Version) {
     Write-Output "log-anonymizer v$($Script:ScriptVersion)"
@@ -2022,18 +2032,47 @@ function Invoke-PcapNgFileAnonymization {
     }
 }
 
+function Resolve-DatedOutputFolderName {
+    <# Erstellt den Ordnernamen <yyyy-MM-dd>_<Name> bzw. <yyyy-MM-dd>_<HH-mm-ss> bei leerer Eingabe. #>
+    param([string]$CustomName)
+
+    $datePart = Get-Date -Format 'yyyy-MM-dd'
+    $timePart = Get-Date -Format 'HH-mm-ss'
+
+    if ([string]::IsNullOrWhiteSpace($CustomName)) {
+        return "${datePart}_${timePart}"
+    }
+
+    $sanitized = ($CustomName.Trim() -replace '[\\/:*?"<>|]', '_')
+    if ([string]::IsNullOrWhiteSpace($sanitized)) {
+        return "${datePart}_${timePart}"
+    }
+    if ($sanitized -match '^\d{4}-\d{2}-\d{2}') {
+        return $sanitized
+    }
+    return "${datePart}_${sanitized}"
+}
+
 function Invoke-FileAnonymization {
     param(
         [Parameter(Mandatory)][string]$InputFile,
         [string[]]$UserKeywords,
         [string]$TargetDir,
+        [string]$SubfolderName,
+        [bool]$SkipSubfolder,
         [bool]$KeepMicrosoftDomains,
         [string]$RequestedMode = 'Auto',
         [switch]$IsNonInteractive
     )
 
     $resolved = (Resolve-Path -LiteralPath $InputFile).Path
-    $dir = if ([string]::IsNullOrWhiteSpace($TargetDir)) { [System.IO.Path]::GetDirectoryName($resolved) } else { $TargetDir }
+    $baseDir = if ([string]::IsNullOrWhiteSpace($TargetDir)) { [System.IO.Path]::GetDirectoryName($resolved) } else { $TargetDir }
+    $dir = if ($SkipSubfolder -or [string]::IsNullOrWhiteSpace($SubfolderName)) {
+        $baseDir
+    }
+    else {
+        Join-Path $baseDir $SubfolderName
+    }
     if (-not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
@@ -2203,6 +2242,23 @@ elseif (-not $NonInteractive) {
     $keepMicrosoft = -not ($msChoice -imatch '^(j|ja|y|yes)$')
 }
 
+$resolvedOutputFolderName = ''
+if (-not $NoSubfolder) {
+    if ($PSBoundParameters.ContainsKey('OutputName')) {
+        $resolvedOutputFolderName = Resolve-DatedOutputFolderName -CustomName $OutputName
+    }
+    elseif ($NonInteractive) {
+        $resolvedOutputFolderName = Resolve-DatedOutputFolderName -CustomName ''
+    }
+    else {
+        $datePreview = Get-Date -Format 'yyyy-MM-dd'
+        Write-Host ''
+        Write-Host "Name fuer den Ausgabe-Ordner? (wird als '${datePreview}_<Name>' erstellt)" -ForegroundColor Yellow
+        $folderInput = Read-Host 'Ordnername (Enter fuer nur Datum + Uhrzeit)'
+        $resolvedOutputFolderName = Resolve-DatedOutputFolderName -CustomName $folderInput
+    }
+}
+
 foreach ($file in $inputFiles) {
     Write-Host ''
     Write-Host "Anonymisiere: $file ..." -ForegroundColor Cyan
@@ -2210,6 +2266,8 @@ foreach ($file in $inputFiles) {
         -InputFile $file `
         -UserKeywords @($parsedKeywords) `
         -TargetDir $OutputDir `
+        -SubfolderName $resolvedOutputFolderName `
+        -SkipSubfolder ([bool]$NoSubfolder) `
         -KeepMicrosoftDomains $keepMicrosoft `
         -RequestedMode $Mode `
         -IsNonInteractive:([bool]$NonInteractive)

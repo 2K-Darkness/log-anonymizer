@@ -2,6 +2,11 @@
 
 Alle relevanten Änderungen an diesem Projekt werden hier nach [Semantic Versioning](https://semver.org/) dokumentiert.
 
+## [1.5.0] - 2026-12-09
+### Hinzugefügt
+- Automatischer Datums-Ausgabeordner für jeden Anonymisierungs-Lauf mit abschließender Abfrage des Ordnernamens (`<yyyy-MM-dd>_<Name>` bzw. `<yyyy-MM-dd>_<HH-mm-ss>` bei einfacher Bestätigung mit Enter).
+- Neue CLI-Parameter `-OutputName` und `-NoSubfolder`.
+
 ## [1.4.2] - 2026-12-09
 ### Behoben
 - Anonymisierte HTML-Diagnoseberichte waren nicht mehr lesbar, weil auch die Lade-URLs des Report-Viewers (CSS/JS/WASM) in der äußeren HTML-Hülle als `ANON_FQDN_...` maskiert wurden. Die Hülle wird jetzt unverändert übernommen; anonymisiert wird nur der eingebettete Base64-Bericht.
